@@ -1,0 +1,214 @@
+local player = game.Players.LocalPlayer
+
+-- Key System
+local correctKey = "purple67"
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = player:WaitForChild("PlayerGui")
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Key Entry UI
+local keyBox = Instance.new("TextBox")
+keyBox.Parent = screenGui
+keyBox.Size = UDim2.new(0.4,0,0.05,0)
+keyBox.Position = UDim2.new(0.3,0,0.45,0)
+keyBox.PlaceholderText = "Enter Key"
+keyBox.TextColor3 = Color3.fromRGB(255,255,255)
+keyBox.BackgroundColor3 = Color3.fromRGB(50,0,100)
+Instance.new("UICorner", keyBox)
+
+local submit = Instance.new("TextButton")
+submit.Parent = screenGui
+submit.Size = UDim2.new(0.1,0,0.05,0)
+submit.Position = UDim2.new(0.71,0,0.45,0)
+submit.Text = "Submit"
+submit.BackgroundColor3 = Color3.fromRGB(75,0,150)
+Instance.new("UICorner", submit)
+
+-- GhostKick tracker
+local GhostKickedPlayers = {}
+
+-- Função Kick inteligente
+local function KickSmart(target)
+    if not target then return end
+    if target == player then return end
+
+    -- tenta kick real
+    local success = pcall(function()
+        target:Kick("Kick pelo Purple Client")
+    end)
+
+    -- se não der, usa kick visual
+    if not success then
+        if target.Character then
+            target.Character.Parent = nil -- quebra view e listas
+        end
+        GhostKickedPlayers[target.Name] = true
+    end
+end
+
+-- Criação do hub
+local function createHub()
+    screenGui:ClearAllChildren()
+
+    local hubGui = Instance.new("ScreenGui")
+    hubGui.Parent = player:WaitForChild("PlayerGui")
+    hubGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+    local mainFrame = Instance.new("Frame")
+    mainFrame.Parent = hubGui
+    mainFrame.Size = UDim2.new(0.55,0,0.95,0)
+    mainFrame.Position = UDim2.new(0.225,0,0.025,0)
+    mainFrame.BackgroundColor3 = Color3.fromRGB(130,0,172)
+    Instance.new("UICorner", mainFrame)
+    mainFrame.Active = true
+    mainFrame.Draggable = true
+
+    -- Título
+    local title = Instance.new("TextLabel")
+    title.Parent = mainFrame
+    title.Size = UDim2.new(0.8,0,0.08,0)
+    title.Position = UDim2.new(0.025,0,0.01,0)
+    title.Text = "Purple Client"
+    title.TextColor3 = Color3.fromRGB(255,255,255)
+    title.TextScaled = true
+    title.BackgroundTransparency = 0
+    Instance.new("UICorner", title)
+
+    -- Botão fechar
+    local closeBtn = Instance.new("TextButton")
+    closeBtn.Parent = mainFrame
+    closeBtn.Size = UDim2.new(0.08,0,0.08,0)
+    closeBtn.Position = UDim2.new(0.9,0,0.01,0)
+    closeBtn.Text = "X"
+    closeBtn.BackgroundTransparency = 0.7
+    closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+    closeBtn.TextScaled = true
+    Instance.new("UICorner", closeBtn)
+    closeBtn.Activated:Connect(function() hubGui:Destroy() end)
+
+    -- Botão minimizar
+    local minBtn = Instance.new("TextButton")
+    minBtn.Parent = mainFrame
+    minBtn.Size = UDim2.new(0.08,0,0.08,0)
+    minBtn.Position = UDim2.new(0.82,0,0.01,0)
+    minBtn.Text = "⎯"
+    minBtn.BackgroundTransparency = 0.7
+    minBtn.TextColor3 = Color3.fromRGB(255,255,255)
+    minBtn.TextScaled = true
+    Instance.new("UICorner", minBtn)
+    
+    local minimized = false
+    minBtn.Activated:Connect(function()
+        if minimized then
+            mainFrame.Size = UDim2.new(0.55,0,0.95,0)
+            mainFrame.Position = UDim2.new(0.225,0,0.025,0)
+            minimized = false
+        else
+            mainFrame.Size = UDim2.new(0.2,0,0.05,0)
+            mainFrame.Position = UDim2.new(0.4,0,0.95,0)
+            minimized = true
+        end
+    end)
+
+    -- PlayerBox
+    local playerBox = Instance.new("TextBox")
+    playerBox.Parent = mainFrame
+    playerBox.Size = UDim2.new(0.8,0,0.08,0)
+    playerBox.Position = UDim2.new(0.1,0,0.12,0)
+    playerBox.PlaceholderText = "Nome do player"
+    playerBox.TextColor3 = Color3.fromRGB(255,255,255)
+    playerBox.BackgroundColor3 = Color3.fromRGB(50,0,100)
+    Instance.new("UICorner", playerBox)
+
+    -- ScrollingFrame para botões
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Parent = mainFrame
+    scroll.Size = UDim2.new(1,0,0.85,0)
+    scroll.Position = UDim2.new(0,0,0.2,0)
+    scroll.CanvasSize = UDim2.new(0,0,3,0)
+    scroll.ScrollBarThickness = 10
+    scroll.BackgroundTransparency = 1
+
+    -- Função para criar botões com degrade
+    local function CreateButton(text,posY)
+        local btn = Instance.new("TextButton")
+        btn.Parent = scroll
+        btn.Size = UDim2.new(0.7,0,0.08,0)
+        btn.Position = UDim2.new(0.15,0,posY,0)
+        btn.Text = text
+        btn.TextSize = 18
+        btn.BorderSizePixel = 0
+        btn.TextWrapped = true
+        Instance.new("UICorner", btn)
+        local grad = Instance.new("UIGradient")
+        grad.Color = ColorSequence.new{
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(75,3,255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255,0,255))
+        }
+        grad.Rotation = 45
+        grad.Parent = btn
+        return btn
+    end
+
+    -- Lista de botões
+    local buttons = {
+        "Kick","Ghost Kick","Freeze","Freeze All","Jail","Kill","Explode",
+        "Copy Avatar","Uncopy Avatar","Teleport To Player","Teleport Player To Me"
+    }
+
+    local function getTargetPlayer()
+        local name = playerBox.Text
+        if not name or name == "" then return nil end
+        return game.Players:FindFirstChild(name)
+    end
+
+    -- Criar botões e conectar funções
+    for i, name in ipairs(buttons) do
+        local btn = CreateButton(name,(i-1)*0.1)
+        btn.Activated:Connect(function()
+            local target = getTargetPlayer()
+            if name == "Kick" and target then
+                KickSmart(target)
+            elseif name == "Ghost Kick" and target then
+                GhostKickedPlayers[target.Name] = true
+                if target.Character then
+                    target.Character.Parent = nil
+                end
+            elseif name == "Freeze" and target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+                target.Character.HumanoidRootPart.Anchored = true
+            elseif name == "Freeze All" then
+                for _, p in pairs(game.Players:GetPlayers()) do
+                    if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        p.Character.HumanoidRootPart.Anchored = true
+                    end
+                end
+            elseif name == "Jail" and target and target.Character then
+                local cage = Instance.new("Part")
+                cage.Size = Vector3.new(4,6,4)
+                cage.Position = target.Character.HumanoidRootPart.Position
+                cage.Anchored = true
+                cage.Transparency = 0.5
+                cage.Parent = workspace
+            elseif name == "Kill" and target and target.Character and target.Character:FindFirstChild("Humanoid") then
+                target.Character.Humanoid.Health = 0
+            elseif name == "Explode" and target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+                local explosion = Instance.new("Explosion")
+                explosion.Position = target.Character.HumanoidRootPart.Position
+                explosion.BlastRadius = 5
+                explosion.BlastPressure = 5000
+                explosion.Parent = workspace
+            end
+        end)
+    end
+end
+
+-- === Submit Key ===
+submit.Activated:Connect(function()
+    if keyBox.Text == correctKey then
+        createHub()
+    else
+        keyBox.Text = ""
+        keyBox.PlaceholderText = "Wrong Key!"
+    end
+end)
